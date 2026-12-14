@@ -102,6 +102,18 @@ erDiagram
     Float lat 
     Float lng 
     Int geofenceRadiusM "❓"
+    String areaLabel "❓"
+    String areaLabelTa "❓"
+    Boolean verifiedVenue 
+    DateTime createdAt 
+    }
+  
+
+  "roles" {
+    String code "🗝️"
+    String labelEn 
+    String labelTa 
+    Boolean active 
     DateTime createdAt 
     }
   
@@ -114,6 +126,11 @@ erDiagram
     Int headcount 
     Int payPaise 
     Boolean highValue 
+    WomenFlag womenFlag "❓"
+    String requirements 
+    String requirementsTa 
+    String transportTerms "❓"
+    String transportTermsTa "❓"
     RequirementStatus status 
     String notes "❓"
     DateTime createdAt 
@@ -127,6 +144,8 @@ erDiagram
     BookingStatus status 
     DateTime offerExpiresAt "❓"
     DateTime acceptedAt "❓"
+    String declineReasonCode "❓"
+    String noShowReasonCode "❓"
     DateTime createdAt 
     DateTime updatedAt 
     }
@@ -152,7 +171,10 @@ erDiagram
     Float lat "❓"
     Float lng "❓"
     Float accuracyM "❓"
+    String locationProvider "❓"
+    DateTime locationFixAt "❓"
     String code "❓"
+    Boolean blockedOnDevice 
     DateTime deviceWallClockAt "❓"
     BigInt deviceUptimeMs "❓"
     DateTime serverReceivedAt 
