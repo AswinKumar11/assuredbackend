@@ -22,6 +22,8 @@ import { NotificationsModule } from './notifications/notifications.module';
 import { DisputesModule } from './disputes/disputes.module';
 import { MediaModule } from './media/media.module';
 import { OpsModule } from './ops/ops.module';
+import { ShiftsModule } from './shifts/shifts.module';
+import { OffersModule } from './offers/offers.module';
 
 @Module({
   imports: [
@@ -71,6 +73,8 @@ import { OpsModule } from './ops/ops.module';
     DisputesModule,
     MediaModule,
     OpsModule,
+    ShiftsModule,
+    OffersModule,
   ],
 })
 export class AppModule {}

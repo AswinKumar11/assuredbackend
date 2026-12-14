@@ -103,21 +103,4 @@ export class PlatformConfigService {
 
     await this.redis.del(CACHE_PREFIX + key);
   }
-
-  /** The client-facing bundle, served from the versioned config endpoint. */
-  async clientBundle(): Promise<Record<string, unknown>> {
-    const [configRows, flagRows] = await Promise.all([
-      this.prisma.config.findMany(),
-      this.prisma.featureFlag.findMany(),
-    ]);
-
-    const values: Record<string, unknown> = { ...CONFIG_DEFAULTS };
-    for (const row of configRows) values[row.key] = row.value;
-
-    const flags: Record<string, boolean> = { ...FLAG_DEFAULTS };
-    for (const row of flagRows) flags[row.key] = row.enabled;
-
-    const version = configRows.reduce((sum, row) => sum + row.version, 0);
-    return { version, values, flags };
-  }
 }

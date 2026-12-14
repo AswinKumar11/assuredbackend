@@ -22,6 +22,16 @@ export const ConfigKey = {
   // Bookings and no-show (TRD §10)
   OFFER_TTL_MIN: 'bookings.offer_ttl_min',
   NO_SHOW_GRACE_MIN: 'bookings.no_show_grace_min',
+  NO_SHOW_REASONS: 'bookings.no_show_reasons',
+
+  // Worker support (SAFE-01, SUP-01, SUP-03). Unset (null) hides the control in the app.
+  SUPPORT_OPS_PHONE: 'support.ops_phone',
+  SUPPORT_OPS_WHATSAPP: 'support.ops_whatsapp',
+  SUPPORT_WOMEN_PHONE: 'support.women_phone',
+  SUPPORT_HOURS_LABEL: 'support.hours_label',
+
+  RATING_DISPLAY_MODE: 'ratings.display_mode',
+  DECLINE_REASONS: 'offers.decline_reasons',
   CANCELLATION_FREE_WINDOW_HOURS: 'bookings.cancellation_free_window_hours',
 
   // Confirmations
@@ -54,6 +64,7 @@ export const FeatureFlagKey = {
   SCORE_VISIBLE_TO_WORKER: 'flags.score_visible_to_worker',
   BROWSE_OPEN_SHIFTS: 'flags.browse_open_shifts',
   DOCUMENT_UPLOAD: 'flags.document_upload',
+  CREW_LEAD: 'flags.crew_lead',
   FACE_VERIFICATION: 'flags.face_verification',
 } as const;
 
@@ -75,6 +86,19 @@ export const CONFIG_DEFAULTS: Record<ConfigKeyValue, unknown> = {
 
   [ConfigKey.OFFER_TTL_MIN]: 60,
   [ConfigKey.NO_SHOW_GRACE_MIN]: 30,
+  // Reason labels shown to the worker, by code and language. Data, not app copy.
+  [ConfigKey.NO_SHOW_REASONS]: {
+    NO_CHECK_IN: { en: 'No check-in recorded', ta: 'வருகை பதிவு செய்யப்படவில்லை' },
+  },
+  [ConfigKey.SUPPORT_OPS_PHONE]: null,
+  [ConfigKey.SUPPORT_OPS_WHATSAPP]: null,
+  [ConfigKey.SUPPORT_WOMEN_PHONE]: null,
+  // { en, ta } text, e.g. { "en": "8 AM to 8 PM, every day" }
+  [ConfigKey.SUPPORT_HOURS_LABEL]: null,
+  // Open Decision 7: aggregate until product decides otherwise.
+  [ConfigKey.RATING_DISPLAY_MODE]: 'AGGREGATE',
+  // { CODE: { en, ta } } (OFFER-05). Empty until product supplies the list.
+  [ConfigKey.DECLINE_REASONS]: {},
   [ConfigKey.CANCELLATION_FREE_WINDOW_HOURS]: 24,
 
   [ConfigKey.CONFIRM_DAY_BEFORE_HOUR_IST]: 18,
@@ -106,5 +130,6 @@ export const FLAG_DEFAULTS: Record<FeatureFlagKeyValue, boolean> = {
   [FeatureFlagKey.SCORE_VISIBLE_TO_WORKER]: false,
   [FeatureFlagKey.BROWSE_OPEN_SHIFTS]: false,
   [FeatureFlagKey.DOCUMENT_UPLOAD]: false,
+  [FeatureFlagKey.CREW_LEAD]: false,
   [FeatureFlagKey.FACE_VERIFICATION]: false,
 };

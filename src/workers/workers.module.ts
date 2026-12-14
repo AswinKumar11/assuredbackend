@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 
+import { WorkerHistoryService } from './history.service';
 import { WorkersController } from './workers.controller';
 import { WorkersService } from './workers.service';
 
@@ -12,7 +13,7 @@ import { WorkersService } from './workers.service';
  */
 @Module({
   controllers: [WorkersController],
-  providers: [WorkersService],
+  providers: [WorkersService, WorkerHistoryService],
   exports: [WorkersService],
 })
 export class WorkersModule {}

@@ -14,6 +14,8 @@ export interface TransitionInput {
   reason?: string;
   evidenceRef?: string;
   metadata?: Prisma.InputJsonValue;
+  /** Extra booking columns written in the same update as the status. */
+  data?: Prisma.BookingUpdateInput;
   /**
    * Only apply if the booking is currently in one of these states. Jobs pass
    * this so a retry cannot double-apply (TRD §10).
@@ -68,6 +70,7 @@ export class BookingsService {
         const booking = await tx.booking.update({
           where: { id: input.bookingId },
           data: {
+            ...input.data,
             status: input.to,
             ...(input.to === BookingStatus.ACCEPTED ? { acceptedAt: new Date() } : {}),
           },

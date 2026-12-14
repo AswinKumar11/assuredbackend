@@ -37,6 +37,10 @@ export class AttendanceService {
    */
   async submit(submission: AttendanceSubmission): Promise<Attendance> {
     const booking = await this.loadBooking(submission.bookingId);
+
+    const existing = await this.findLive(booking.id, submission.kind);
+    if (existing) return existing;
+
     const thresholds = await this.resolveThresholds(submission.kind);
 
     const result = await this.pipeline.run({
@@ -48,32 +52,38 @@ export class AttendanceService {
       flags: [],
     });
 
-    // Duplicate submission collapses onto one row (unique on bookingId + kind),
-    // so a client retrying an offline queue cannot create a second record.
-    const attendance = await this.prisma.attendance.upsert({
-      where: { bookingId_kind: { bookingId: booking.id, kind: submission.kind } },
-      create: {
-        bookingId: booking.id,
-        kind: submission.kind,
-        photoObjectKey: submission.photoObjectKey,
-        lat: submission.lat,
-        lng: submission.lng,
-        accuracyM: submission.accuracyM,
-        code: submission.code,
-        deviceWallClockAt: submission.deviceWallClockAt,
-        deviceUptimeMs: submission.deviceUptimeMs,
-        derivedCaptureAt: result.derivedCaptureAt,
-        verdict: result.verdict,
-        rejectionReasons: result.rejectionReasons,
-        flags: result.flags,
-        distanceM: result.distanceM,
-        faceConfidence: result.faceConfidence,
-        integrityPayload: submission.integrity?.raw as Prisma.InputJsonValue | undefined,
-      },
-      // An existing record is the authority; a retry must not overwrite the
-      // verdict that was already reached on the original evidence.
-      update: {},
-    });
+    // Rejected attempts are kept as rows. The partial unique index allows only
+    // one live (non-rejected) row per booking and kind, so a concurrent
+    // duplicate loses with P2002 and gets the winner's row.
+    let attendance: Attendance;
+    try {
+      attendance = await this.prisma.attendance.create({
+        data: {
+          bookingId: booking.id,
+          kind: submission.kind,
+          photoObjectKey: submission.photoObjectKey,
+          lat: submission.lat,
+          lng: submission.lng,
+          accuracyM: submission.accuracyM,
+          code: submission.code,
+          deviceWallClockAt: submission.deviceWallClockAt,
+          deviceUptimeMs: submission.deviceUptimeMs,
+          derivedCaptureAt: result.derivedCaptureAt,
+          verdict: result.verdict,
+          rejectionReasons: result.rejectionReasons,
+          flags: result.flags,
+          distanceM: result.distanceM,
+          faceConfidence: result.faceConfidence,
+          integrityPayload: submission.integrity?.raw as Prisma.InputJsonValue | undefined,
+        },
+      });
+    } catch (e) {
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
+        const winner = await this.findLive(booking.id, submission.kind);
+        if (winner) return winner;
+      }
+      throw e;
+    }
 
     if (result.verdict === AttendanceVerdict.REJECTED) {
       throw new AppException(
@@ -96,6 +106,12 @@ export class AttendanceService {
     });
 
     return attendance;
+  }
+
+  private findLive(bookingId: string, kind: AttendanceKind): Promise<Attendance | null> {
+    return this.prisma.attendance.findFirst({
+      where: { bookingId, kind, verdict: { not: AttendanceVerdict.REJECTED } },
+    });
   }
 
   private async loadBooking(bookingId: string): Promise<BookingContext> {
