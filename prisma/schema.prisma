@@ -131,6 +131,11 @@ enum DisputeState {
   REJECTED
 }
 
+enum WomenFlag {
+  WOMEN_ONLY
+  WOMEN_PREFERRED
+}
+
 enum OpsRole {
   ADMIN
   OPS
@@ -291,11 +296,26 @@ model Company {
   lat             Float
   lng             Float
   geofenceRadiusM Int?
+  // Locality shown on offers instead of an address (BR-03, OFFER-09).
+  areaLabel      String?
+  areaLabelTa    String?
+  verifiedVenue  Boolean @default(false)
   createdAt   DateTime @default(now())
 
   requirements Requirement[]
 
   @@map("companies")
+}
+
+// Stable role keys with labels per language. Requirement.role holds the code.
+model Role {
+  code      String   @id
+  labelEn   String
+  labelTa   String
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@map("roles")
 }
 
 model Requirement {
@@ -308,6 +328,12 @@ model Requirement {
   // Integer paise. No floats anywhere in money.
   payPaise     Int
   highValue    Boolean           @default(false)
+  // Set by the business only, never inferred (SAFE-04, BR-14).
+  womenFlag    WomenFlag?
+  requirements   String[]        @default([])
+  requirementsTa String[]        @default([])
+  transportTerms   String?
+  transportTermsTa String?
   status       RequirementStatus @default(DRAFT)
   notes        String?
   createdAt    DateTime          @default(now())
@@ -334,6 +360,8 @@ model Booking {
   status        BookingStatus @default(OFFERED)
   offerExpiresAt DateTime?
   acceptedAt    DateTime?
+  declineReasonCode  String?
+  noShowReasonCode   String?
   // Set on the replacement booking, pointing at the seat it took over.
   replacesBookingId String?   @db.Uuid @unique
   createdAt     DateTime      @default(now())
@@ -392,7 +420,11 @@ model Attendance {
   lat            Float?
   lng            Float?
   accuracyM      Float?
+  locationProvider String?
+  locationFixAt    DateTime?
   code           String?
+  // The phone refused the attempt (mock location) but still reported it.
+  blockedOnDevice  Boolean @default(false)
 
   // Timing triple (TRD §8.3) — device time is evidence, server time is fact.
   deviceWallClockAt DateTime?
@@ -415,8 +447,10 @@ model Attendance {
 
   booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
 
-  // One check-in and one check-out per booking — duplicate submissions collapse.
-  @@unique([bookingId, kind])
+  // Rejected attempts are kept (ops tells spoofing from bad GPS by them), so
+  // uniqueness is a PARTIAL index: at most one non-rejected row per booking and
+  // kind. Prisma cannot express it — see prisma/manual/002_attendance_one_live_per_kind.sql.
+  @@index([bookingId, kind])
   @@index([verdict, createdAt])
   @@map("attendance")
 }
