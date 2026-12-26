@@ -49,4 +49,26 @@ describe('Health (e2e)', () => {
   it('does not mount anything at the doubled prefix', async () => {
     await request(app.getHttpServer()).get('/v1/v1/healthz').expect(404);
   });
+
+  it('lets a browser on another origin preflight an authenticated PATCH', async () => {
+    const response = await request(app.getHttpServer())
+      .options('/v1/workers/me')
+      .set('Origin', 'http://localhost:5173')
+      .set('Access-Control-Request-Method', 'PATCH')
+      .set('Access-Control-Request-Headers', 'authorization,content-type,idempotency-key')
+      .expect(204);
+
+    expect(response.headers['access-control-allow-origin']).toBe('*');
+    expect(response.headers['access-control-allow-methods']).toContain('PATCH');
+    expect(response.headers['access-control-allow-headers']).toContain('authorization');
+  });
+
+  it('keeps error responses readable from another origin', async () => {
+    const response = await request(app.getHttpServer())
+      .get('/v1/config')
+      .set('Origin', 'http://localhost:5173')
+      .expect(401);
+
+    expect(response.headers['access-control-allow-origin']).toBe('*');
+  });
 });

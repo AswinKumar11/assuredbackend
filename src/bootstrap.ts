@@ -17,6 +17,10 @@ export function configureApp(app: INestApplication): void {
   // killed mid-job when the platform recycles the container.
   app.enableShutdownHooks();
 
+  // Open to every origin for now. Methods are explicit because @fastify/cors
+  // only allows GET, HEAD and POST by default, which would block PATCH/DELETE.
+  app.enableCors({ origin: '*', methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'] });
+
   app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });
 
   // Whitelist policy at the DTO boundary (TRD §13).
